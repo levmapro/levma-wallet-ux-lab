@@ -1,13 +1,11 @@
 import { createConnection } from 'node:net';
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const origin = 'https://wallet-lab.test';
 const entry = '/dist/index.js';
 
-test('runs the compiled signature rejection scenario in Chromium', async ({
-  page,
-}) => {
+async function serveBuild(page: Page): Promise<string[]> {
   const unexpectedRequests: string[] = [];
 
   await page.route('**/*', async (route) => {
@@ -38,6 +36,13 @@ test('runs the compiled signature rejection scenario in Chromium', async ({
   });
 
   await page.goto(origin);
+  return unexpectedRequests;
+}
+
+test('runs the compiled signature rejection scenario in Chromium', async ({
+  page,
+}) => {
+  const unexpectedRequests = await serveBuild(page);
   const result = await page.evaluate(async (moduleUrl) => {
     const { rejectedSignatureScenario } = await import(moduleUrl);
     return {
@@ -47,6 +52,83 @@ test('runs the compiled signature rejection scenario in Chromium', async ({
   }, entry);
 
   expect(result).toEqual({ id: 'rejected-signature', outcome: 'rejected' });
+  expect(unexpectedRequests).toEqual([]);
+});
+
+test('runs the compiled wallet mock through signing and reset in Chromium', async ({
+  page,
+}) => {
+  const unexpectedRequests = await serveBuild(page);
+  const result = await page.evaluate(async (moduleUrl) => {
+    const {
+      createWalletMock,
+      SignatureRejectedError,
+    }: typeof import('../../src/index.js') = await import(moduleUrl);
+    const wallet = createWalletMock({
+      accounts: [{ id: 'alice' }, { id: 'bob' }],
+      signingOutcomes: [
+        { kind: 'approve', signature: new Uint8Array(64).fill(7) },
+        { kind: 'reject' },
+      ],
+    });
+    const observed: string[] = [];
+    wallet.onChange((state) => {
+      observed.push(state.activeAccount?.id ?? state.status);
+    });
+    wallet.connect();
+    wallet.switchAccount('bob');
+    const message = new Uint8Array([5, 9]);
+    const signature = await wallet.signMessage(message);
+    let rejected = false;
+    try {
+      await wallet.signMessage(message);
+    } catch (error) {
+      if (!(error instanceof SignatureRejectedError)) throw error;
+      rejected = true;
+    }
+
+    const history = wallet.history.map(
+      ({ sequence, operation, after, message, result }) => [
+        sequence,
+        operation,
+        after.activeAccount?.id,
+        message ?? null,
+        result,
+      ],
+    );
+    wallet.reset();
+    const reset = { state: wallet.state, history: wallet.history };
+    wallet.connect();
+    const replayed = await wallet.signMessage(message);
+
+    return {
+      signature: Array.from(signature),
+      rejected,
+      history,
+      observed,
+      reset,
+      replayed: Array.from(replayed),
+      replaySequence: wallet.history[0].sequence,
+    };
+  }, entry);
+
+  expect(result).toEqual({
+    signature: Array<number>(64).fill(7),
+    rejected: true,
+    history: [
+      [1, 'connect', 'alice', null, 'ok'],
+      [2, 'switchAccount', 'bob', null, 'ok'],
+      [3, 'signMessage', 'bob', [5, 9], 'ok'],
+      [4, 'signMessage', 'bob', [5, 9], 'rejected'],
+    ],
+    observed: ['alice', 'bob'],
+    reset: {
+      state: { status: 'disconnected', activeAccount: null },
+      history: [],
+    },
+    replayed: Array<number>(64).fill(7),
+    replaySequence: 1,
+  });
   expect(unexpectedRequests).toEqual([]);
 });
 
