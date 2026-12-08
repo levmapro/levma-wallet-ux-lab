@@ -2,7 +2,7 @@
 
 LevMa Wallet UX Lab is an independent, MIT-licensed toolkit for testing Solana wallet interactions and dApp UX reliability. It is intended for dApp developers, wallet integration maintainers, and QA engineers who need reproducible failure cases.
 
-The v0.1.0 development foundation includes one offline scenario that simulates a wallet declining a message signature request. The npm package is private. Wallet connection failures, network errors, session interruptions, real wallet integration, and a general simulation engine are planned or outside the current scope. See the [roadmap](ROADMAP.md) for details.
+The lab includes an offline signature rejection scenario and a deterministic, in-memory wallet mock for testing connection state, account changes, and message signing outcomes. The npm package is private. See the [roadmap](ROADMAP.md) for future scenarios.
 
 ## Install from a local checkout
 
@@ -28,9 +28,9 @@ npm run build
 git diff --check
 ```
 
-The unit tests exercise the wired signer through the public entry point and check the exact message bytes, the expected rejection, an unexpected error, and an unexpected successful signature.
+The unit tests cover the original rejection scenario and the wallet mock, including state transitions, signing outcomes, event delivery, history, defensive copying, and replay after reset.
 
-`npm run test:offline` checks descriptor cleanup and verifies that the launcher stops when cleanup fails. `npm run test:e2e` builds locally, then runs Playwright and Chromium under a Linux seccomp filter. The launcher closes and verifies inherited descriptors above stderr and rejects sockets on standard streams. The filter denies IP sockets and outbound connections while allowing the local Unix IPC and pipes used by the runner. It leaves ordinary filesystem and process access available. The browser smoke test loads compiled ES modules through intercepted requests, and a separate test checks that a TCP connection is denied.
+`npm run test:offline` checks descriptor cleanup and verifies that the launcher stops when cleanup fails. `npm run test:e2e` builds locally, then runs Playwright and Chromium under a Linux seccomp filter. The launcher closes and verifies inherited descriptors above stderr and rejects sockets on standard streams. The filter denies IP sockets and outbound connections while allowing the local Unix IPC and pipes used by the runner. It leaves ordinary filesystem and process access available. The browser smoke tests load the compiled scenario and wallet mock through intercepted requests and check for unexpected requests. A separate test checks that a TCP connection is denied.
 
 Install npm dependencies and Chromium before running the browser tests. In CI, the build runs once explicitly and `npm --ignore-scripts run test:e2e` runs the isolated suite against that build. On macOS or Windows, use a Linux environment for the browser and descriptor checks.
 
@@ -41,5 +41,48 @@ node examples/rejected-signature.mjs
 ```
 
 The example prints `rejected-signature: rejected` and uses an in-memory wallet fixture.
+
+## Use the wallet mock
+
+`createWalletMock({ accounts, signingOutcomes })` creates a disconnected mock. Call `connect()` to select the first synthetic account or pass an account ID. Use `switchAccount(id)` while connected and `disconnect()` to clear the active session.
+
+```ts
+import { createWalletMock, SignatureRejectedError } from 'levma-wallet-ux-lab';
+
+const wallet = createWalletMock({
+  accounts: [{ id: 'alice' }, { id: 'bob' }],
+  signingOutcomes: [
+    { kind: 'approve', signature: new Uint8Array(64).fill(7) },
+    { kind: 'reject' },
+  ],
+});
+
+const changes: string[] = [];
+const unsubscribe = wallet.onChange((state) => {
+  changes.push(state.activeAccount?.id ?? state.status);
+});
+
+wallet.connect();
+wallet.switchAccount('bob');
+const message = new TextEncoder().encode('Synthetic test message');
+const signatureFixture = await wallet.signMessage(message);
+
+try {
+  await wallet.signMessage(message);
+} catch (error) {
+  if (!(error instanceof SignatureRejectedError)) throw error;
+}
+
+const results = wallet.history.map((call) => call.result);
+// changes is ['alice', 'bob'] and results is ['ok', 'ok', 'ok', 'rejected'].
+unsubscribe();
+wallet.reset();
+```
+
+Each connected call with a readable `Uint8Array`, including an empty one, consumes the next available signing outcome. Approval returns a copy of the configured 64-byte fixture. These bytes are synthetic test data and must never be treated as evidence of valid cryptographic signing. Use `MockWalletError.code` to distinguish other failures from user rejection.
+
+`state` and `history` expose immutable snapshots. `onChange` delivers actual state changes synchronously after recording them. `reset()` silently disconnects the mock, clears history and subscriptions, and rewinds the signing sequence. See the [architecture reference](docs/architecture.md#wallet-mock-behavior) for transition, error, and listener details.
+
+The mock exposes an internal test API. Solana Wallet Standard integration is planned for a follow-up milestone.
 
 See [contributing](CONTRIBUTING.md), [architecture](docs/architecture.md), and the [security policy](SECURITY.md).
