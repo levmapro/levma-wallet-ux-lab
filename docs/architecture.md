@@ -1,13 +1,13 @@
 # Architecture
 
-The package emits native ES modules and TypeScript declarations with zero npm runtime dependencies. The public entry point, `src/index.ts`, exposes the wallet mock and the existing rejected-signature scenario.
+The package emits native ES modules and TypeScript declarations with zero npm runtime dependencies. The public entry point, `src/index.ts`, exposes the wallet mock, the original rejected-signature scenario, and three wallet-level UX scenarios.
 
 | Area             | Role                                                                                                                                                          |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/core/`      | Defines the scenario identifier and asynchronous run contract.                                                                                                |
 | `src/wallet/`    | Defines the message signer interface, the rejection error, and the per-instance wallet mock.                                                                  |
 | `src/adapters/`  | Supplies an in-memory message signer that always rejects with the expected error.                                                                             |
-| `src/scenarios/` | Requests a signature for a fixed synthetic message and reports the expected rejection. Unexpected errors propagate and apparent success fails the scenario.   |
+| `src/scenarios/` | Defines fixed wallet flows and their assertions. The shared lifecycle owns fixture setup, change collection, result reporting, and teardown.                  |
 | `tests/unit/`    | Exercises scenario outcomes and the wallet mock, including replay and isolation between instances.                                                            |
 | `tests/e2e/`     | Exercises the emitted modules in Chromium. A process-level seccomp filter denies IP networking, and Playwright fulfills page requests with local build files. |
 | `examples/`      | Shows how to import and invoke the compiled package in Node.js.                                                                                               |
@@ -19,6 +19,27 @@ The package emits native ES modules and TypeScript declarations with zero npm ru
 - The package exports `MockWalletError` and `SignatureRejectedError`, plus `MockWalletAccount`, `MockWalletState`, `MockSignOutcome`, `MockWalletOptions`, `MockWalletErrorCode`, `MockWalletCall`, and `MockWallet` as types.
 
 See the [README example](../README.md#use-the-wallet-mock) for connection, switching, and signing.
+
+## Wallet-level UX scenarios
+
+| Package-root function               | Expected evidence                                                                                                                              |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `runSignatureRejectionUxScenario()` | A typed rejection, one attempt before the explicit retry, and configured fixture bytes on retry.                                               |
+| `runAccountSwitchScenario()`        | Two account notifications, stable state on invalid and redundant switches, and signing history attributed to the account active at invocation. |
+| `runWalletDisconnectionScenario()`  | Disconnected state and operation failures, followed by default-account reconnect and the next configured signing outcome.                      |
+
+Each run creates a fresh LEV-02 wallet mock, observes state changes, and
+records expected and observed data. A run passes only after every required
+check passes. Missing checks or observed mismatches yield `assertion-failed`.
+Unexpected exceptions yield
+`error` with the phase and operation. Teardown attempts both unsubscribe and
+reset and preserves checks captured before teardown.
+
+Future dApp tests need to observe pending UI, effects, and the account
+requested at the application-provider boundary. Wallet history shows which
+account the fixture used, and app-level observations are needed to detect a
+stale account request or a stale completion. Wallet Standard authorization
+and app session cleanup are separate concerns for LEV-04.
 
 ## Wallet mock behavior
 

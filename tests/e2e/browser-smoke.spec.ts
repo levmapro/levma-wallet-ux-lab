@@ -145,3 +145,49 @@ test('denies TCP connections from the test process', async () => {
     connection.destroy();
   }
 });
+
+for (const [exportName, id, checkId, observed] of [
+  [
+    'runSignatureRejectionUxScenario',
+    'signature-rejection-ux',
+    'first-signing-result',
+    ['rejected', null],
+  ],
+  [
+    'runAccountSwitchScenario',
+    'account-switch',
+    'changes',
+    [
+      ['connected', 'alice'],
+      ['connected', 'bob'],
+    ],
+  ],
+  [
+    'runWalletDisconnectionScenario',
+    'wallet-disconnection',
+    'disconnected-signing-result',
+    ['DISCONNECTED', null],
+  ],
+] as const) {
+  test(`runs the compiled ${id} scenario in Chromium`, async ({ page }) => {
+    const unexpectedRequests = await serveBuild(page);
+    const result = await page.evaluate(
+      async ({ moduleUrl, exportName }) => {
+        const scenarios: typeof import('../../src/index.js') = await import(
+          moduleUrl
+        );
+        return scenarios[exportName]();
+      },
+      { moduleUrl: entry, exportName },
+    );
+
+    expect(result).toMatchObject({ id, scope: 'wallet', status: 'passed' });
+    expect(result.checks).toContainEqual({
+      id: checkId,
+      expected: observed,
+      observed,
+      passed: true,
+    });
+    expect(unexpectedRequests).toEqual([]);
+  });
+}
