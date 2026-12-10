@@ -2,7 +2,7 @@
 
 LevMa Wallet UX Lab is an independent, MIT-licensed toolkit for testing Solana wallet interactions and dApp UX reliability. It is intended for dApp developers, wallet integration maintainers, and QA engineers who need reproducible failure cases.
 
-The lab includes an offline signature rejection scenario and a deterministic, in-memory wallet mock for testing connection state, account changes, and message signing outcomes. The npm package is private. See the [roadmap](ROADMAP.md) for future scenarios.
+The lab includes offline wallet scenarios for signature rejection and retry, account switching, and wallet disconnection and reconnection. It also exposes a deterministic, in-memory wallet mock for writing additional tests. The npm package is private. See the [roadmap](ROADMAP.md) for future scenarios.
 
 ## Install from a local checkout
 
@@ -41,6 +41,15 @@ node examples/rejected-signature.mjs
 ```
 
 The example prints `rejected-signature: rejected` and uses an in-memory wallet fixture.
+
+## Run the wallet scenarios
+
+Import `runSignatureRejectionUxScenario()`, `runAccountSwitchScenario()`, or
+`runWalletDisconnectionScenario()` from the package root. Each call creates a
+fresh synthetic wallet and returns a wallet-scoped result with expected and
+observed evidence for each check. The result status is `passed`,
+`assertion-failed`, or `error`. Application recovery and UI behavior require
+separate dApp tests.
 
 ## Use the wallet mock
 
