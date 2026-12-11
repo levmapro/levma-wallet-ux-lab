@@ -29,4 +29,13 @@ jobs:
       - run: npm run test:offline
       - run: npx playwright install --with-deps chromium
       - run: npm run build
-      - run: npm --ignore-scripts run test:e2e
+      - id: e2e
+        run: npm run scenario:dapp -- --full-suite --out out/levma/dapp-report-v1.json
+      - name: Upload dApp report
+        if: ${{ !cancelled() && steps.e2e.outputs.report-ready == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: levma-dapp-report-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: out/levma/dapp-report-v1.json
+          retention-days: 7
+          if-no-files-found: error

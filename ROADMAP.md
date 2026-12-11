@@ -15,6 +15,11 @@
 - LEV-04 uses a synthetic Wallet Standard fixture and two independent offline demo dApps to exercise the shared recovery scenarios.
 - Focused review, hosted CI, and protected merge are required for milestone acceptance.
 
+## Scenario reporting milestone
+
+- LEV-05 adds built-in wallet and dApp commands, Report Schema v1, and an isolated browser CI report.
+- Focused review, hosted CI and artifact verification, and protected merge are required for milestone acceptance.
+
 ## Future work
 
 - Add deterministic scenarios for wallet connection failure, network errors, and interrupted sessions.

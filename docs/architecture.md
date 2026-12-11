@@ -124,3 +124,63 @@ outstanding signing gates, resets the mock, and closes the browser context.
 These fixtures cover synthetic application behavior. Production signing,
 transactions, extension interoperability, and full Wallet Standard
 compliance require separate evidence.
+
+## Report Schema v1
+
+The two commands share a reporting layer. The wallet command calls the public
+wallet scenario functions directly. Playwright attaches safe scenario results
+to the six primary dApp tests before their original assertions. A reporter
+writes a private per-invocation journal under the offline launcher. It records
+the actual test status, an invocation-local ordinal, and the safe attachment.
+The runner also keeps Playwright output in that private workspace, separate
+from the requested report destination. The outer command reconciles
+the report with the execution plan and child outcome. The full-suite command
+runs the existing browser tests once, including non-scenario regressions.
+
+| Field           | Contract                                                                                                                                                                                                                   |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schemaVersion` | Always `1`.                                                                                                                                                                                                                |
+| `scope`         | `wallet` or `dapp`.                                                                                                                                                                                                        |
+| `status`        | `error` takes precedence over `incomplete`, then `assertion-failed`, then `passed`.                                                                                                                                        |
+| `counts`        | `planned`, `passed`, `assertionFailed`, `error`, and `incomplete` count canonical planned rows.                                                                                                                            |
+| `scenarios`     | One row per planned scenario and target. Each row has `scenarioId`, `target`, `status`, ordered `checks`, and `errors`. Incomplete rows have a `reason` of `missing`, `duplicate`, `partial`, `skipped`, or `interrupted`. |
+| `errors`        | Runner errors are kept separately. Scenario errors retain `phase` and an allowlisted `code` in original order.                                                                                                             |
+| `metadata`      | Optional volatile metadata, omitted by default.                                                                                                                                                                            |
+
+Checks retain the ID, pass flag, and projected expected and observed evidence.
+The runner verifies flags against the original evidence with the originating
+comparison semantics. Publication allows known evidence strings, bounded
+numeric data, permitted object fields, and synthetic account labels. Unknown
+values use a redaction marker. A redacted value cannot support a passing
+assertion. Raw messages, paths, request URLs, environment values, and
+Playwright attachments are excluded from the report and report terminal output.
+
+Records follow the planned scenario and target order, with stable check order
+and sorted nested fields. Identical results yield identical report bytes
+regardless of worker completion order. Unselected cases are outside the plan.
+Missing or malformed records never pass. An ordinary failed browser test
+returns `1`, including a non-scenario test in the full suite. Infrastructure
+or incomplete execution takes precedence and returns `2`. A full-suite
+report can have six passing scenario rows and a failed overall result.
+
+The command validates the output destination and acquires a sibling lock
+before executing. It atomically places an incomplete report at the destination,
+then atomically replaces it with the final result. Existing v1 reports may
+be replaced. Other files, symlinks, and already locked destinations are
+refused. The writer also refuses a destination or lock replaced during execution. If output preparation fails, the command returns `2` and execution
+does not begin. Consumers must check the exit code and use a report from their
+current invocation. If the destination cannot be written at all, an existing
+file may still be present. After execution starts, an interrupted final write
+leaves the incomplete placeholder. Forced termination can leave it and its
+lock behind. Remove only that lock after confirming its runner has stopped.
+Invalid arguments return `64` without starting execution.
+
+The required GitHub Actions `verify` job uses `--full-suite`. A separate
+post-execution step uploads only the current run's
+`out/levma/dapp-report-v1.json` as `levma-dapp-report-v1-<run-id>-<attempt>`
+for seven days. The report marker is emitted outside the offline child
+after execution and a check that the destination still contains the report
+written by that invocation. The upload is attempted after a browser
+failure if this marker exists and the job is not cancelled. A successful
+upload cannot override a failed browser step. Journals and raw test output
+are excluded from the artifact.
