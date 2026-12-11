@@ -51,6 +51,32 @@ observed evidence for each check. The result status is `passed`,
 `assertion-failed`, or `error`. Application recovery and UI behavior require
 separate dApp tests.
 
+## Run the offline dApp demos
+
+Message Receipt uses direct DOM handlers to issue an account-scoped receipt.
+Session Notebook uses an independent reducer and a confirmation dialog to
+record an account-scoped journal entry. The same browser scenarios drive
+both user interfaces through rejection and explicit retry, switching
+accounts during a pending signature, and disconnecting and reconnecting
+during a pending signature.
+
+After installing the project prerequisites, run:
+
+```sh
+npm run test:e2e -- dapp-recovery.spec.ts
+```
+
+The runner opens the demo pages in isolated Chromium contexts. The pages
+discover a synthetic wallet via the official Wallet Standard helpers and
+use public, pre-signed Ed25519 fixtures for one fixed message. A dApp
+disconnect clears the app session and preserves wallet authorization.
+The wallet fixture also supports explicitly withdrawing authorization.
+
+This exercise covers synthetic dApp recovery. It does not validate production
+wallet security, general Wallet Standard compliance, arbitrary-message
+signing, or blockchain transactions. See [the demo architecture](docs/architecture.md#offline-dapp-fixtures)
+and [third-party notices](examples/dapps/THIRD-PARTY-NOTICES.md).
+
 ## Use the wallet mock
 
 `createWalletMock({ accounts, signingOutcomes })` creates a disconnected mock. Call `connect()` to select the first synthetic account or pass an account ID. Use `switchAccount(id)` while connected and `disconnect()` to clear the active session.
@@ -92,6 +118,6 @@ Each connected call with a readable `Uint8Array`, including an empty one, consum
 
 `state` and `history` expose immutable snapshots. `onChange` delivers actual state changes synchronously after recording them. `reset()` silently disconnects the mock, clears history and subscriptions, and rewinds the signing sequence. See the [architecture reference](docs/architecture.md#wallet-mock-behavior) for transition, error, and listener details.
 
-The mock exposes an internal test API. Solana Wallet Standard integration is planned for a follow-up milestone.
+The mock exposes an internal test API. The offline demos use a separate bridge for their Wallet Standard feature calls.
 
 See [contributing](CONTRIBUTING.md), [architecture](docs/architecture.md), and the [security policy](SECURITY.md).

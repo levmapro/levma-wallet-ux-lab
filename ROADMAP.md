@@ -10,10 +10,13 @@
 - Verify signature rejection and explicit retry, account switching, and wallet disconnection and reconnection.
 - Report deterministic wallet observations and results in Node.js and Chromium.
 
+## dApp recovery milestone
+
+- LEV-04 uses a synthetic Wallet Standard fixture and two independent offline demo dApps to exercise the shared recovery scenarios.
+- Focused review, hosted CI, and protected merge are required for milestone acceptance.
+
 ## Future work
 
 - Add deterministic scenarios for wallet connection failure, network errors, and interrupted sessions.
-- Validate application behavior in two isolated demo dApps using synthetic providers and app adapters (LEV-04).
-- Evaluate the Wallet Standard bridge and its account authorization lifecycle (LEV-04).
 
 The npm package remains private pending explicit publication approval.
