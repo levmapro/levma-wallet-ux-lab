@@ -82,4 +82,45 @@ Each admitted connection, disconnection, switch, or signing call records one ent
 
 ### Isolation and Wallet Standard
 
-The engine keeps only synthetic fixtures and call history in memory. It uses no wallet discovery, private keys, funds, cryptographic signing, RPC, transaction broadcasting, persistence, or telemetry. Its state controls, events, and signing methods are internal test APIs. Solana Wallet Standard integration is planned for a follow-up milestone. See the [roadmap](../ROADMAP.md) for planned scenarios.
+The engine keeps only synthetic fixtures and call history in memory. It uses no wallet discovery, private keys, funds, cryptographic signing, RPC, transaction broadcasting, persistence, or telemetry. Its state controls, events, and signing methods are internal test APIs. The fixture bridge exposes a limited Wallet Standard surface separately from the package root. See the [roadmap](../ROADMAP.md) for planned scenarios.
+
+## Offline dApp fixtures
+
+The bridge advertises Wallet Standard 1.0.0, `solana:localnet` metadata,
+`standard:connect`, `standard:disconnect`, `standard:events`, and
+`solana:signMessage`. The app and wallet use the official discovery and
+registration helpers. Each browser context hosts one wallet and one app.
+The context closure releases the document-level discovery registration.
+
+The wallet exposes one authorized account. Closing the signing session
+preserves the authorization and the mock's signing cursor. Wallet-originated
+withdrawal clears the grant and publishes an empty account list. Switching
+replaces the exposed account and publishes the committed snapshot. The
+single-input limit and use of the exact issued account object are fixture
+restrictions. The bridge records the requested account before validation and
+checks the account and exact fixture message before calling the mock.
+
+The bridge returns public pre-signed Ed25519 vectors produced offline using
+disposable synthetic keypairs. Unit tests independently verify both
+signatures and the Solana address encoding. Only public keys, addresses,
+the fixed message, and signatures are retained. The demo has no runtime
+signer, RPC client, or external wallet. The chain identifier is metadata.
+
+Message Receipt uses imperative DOM updates and creates receipts. Session
+Notebook has its own reducer and confirmation dialog and records journal
+entries. The shared scenarios use two thin UI adapters and a separate wallet
+control. A gate holds the next admitted signing response after account and
+cursor capture. Releasing it delivers the original outcome to the original
+handler, including after an account switch or same-address reconnect. Each
+handler reports the outcome it received even when it discards a stale
+response. If authorization changes while connecting, the apps use the
+current grant when connect settles. A DOM observer records actual protected
+effects even if a subsequent render removes them.
+
+The browser harness only serves explicitly allowed local modules and pages.
+It blocks service workers, records unexpected requests, and uses the existing
+seccomp launcher. Cleanup detaches app and bridge subscriptions, cancels
+outstanding signing gates, resets the mock, and closes the browser context.
+These fixtures cover synthetic application behavior. Production signing,
+transactions, extension interoperability, and full Wallet Standard
+compliance require separate evidence.

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Message Receipt</title>
+  </head>
+  <body>
+    <main>
+      <h1>Message Receipt</h1>
+      <button type="button" data-ui="connect">Connect</button>
+      <button type="button" data-ui="disconnect" disabled>Disconnect</button>
+      <p><output data-ui="status">Disconnected</output></p>
+      <p>Active account <output data-ui="active"></output></p>
+      <p data-ui="message"></p>
+      <button type="button" data-ui="sign" disabled>Sign message</button>
+      <p><output data-ui="error" aria-live="polite"></output></p>
+      <section data-ui="account-scope" hidden>
+        <h2>Account receipts</h2>
+        <ol data-ui="effects"></ol>
+      </section>
+      <div data-ui="settled" hidden></div>
+    </main>
+  </body>
+</html>

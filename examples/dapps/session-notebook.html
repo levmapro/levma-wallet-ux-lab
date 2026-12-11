@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Session Notebook</title>
+  </head>
+  <body>
+    <main>
+      <h1>Session Notebook</h1>
+      <label>
+        Wallet
+        <select data-ui="wallets">
+          <option value="">Choose a wallet</option>
+        </select>
+      </label>
+      <button type="button" data-ui="connect" disabled>Open workspace</button>
+      <button type="button" data-ui="disconnect" disabled>Disconnect</button>
+      <p><output data-ui="status">Workspace closed</output></p>
+      <p>Active account <output data-ui="active"></output></p>
+      <button type="button" data-ui="sign" disabled>Review message</button>
+      <dialog aria-labelledby="entry-heading">
+        <h2 id="entry-heading">Confirm notebook entry</h2>
+        <p data-ui="message"></p>
+        <button type="button" data-ui="confirm">Confirm signature</button>
+        <button type="button" data-ui="cancel">Cancel</button>
+      </dialog>
+      <p><output data-ui="error" aria-live="polite"></output></p>
+      <section data-ui="account-scope" hidden>
+        <h2>Account journal</h2>
+        <ol data-ui="effects"></ol>
+      </section>
+      <div data-ui="settled" hidden></div>
+    </main>
+  </body>
+</html>
