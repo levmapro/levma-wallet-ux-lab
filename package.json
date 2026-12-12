@@ -12,6 +12,8 @@
     "node": "24.x"
   },
   "scripts": {
+    "scenario:wallet": "node scripts/run-scenarios.mjs wallet",
+    "scenario:dapp": "node scripts/run-scenarios.mjs dapp",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format:check": "prettier --check .",

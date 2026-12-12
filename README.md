@@ -32,7 +32,7 @@ The unit tests cover the original rejection scenario and the wallet mock, includ
 
 `npm run test:offline` checks descriptor cleanup and verifies that the launcher stops when cleanup fails. `npm run test:e2e` builds locally, then runs Playwright and Chromium under a Linux seccomp filter. The launcher closes and verifies inherited descriptors above stderr and rejects sockets on standard streams. The filter denies IP sockets and outbound connections while allowing the local Unix IPC and pipes used by the runner. It leaves ordinary filesystem and process access available. The browser smoke tests load the compiled scenario and wallet mock through intercepted requests and check for unexpected requests. A separate test checks that a TCP connection is denied.
 
-Install npm dependencies and Chromium before running the browser tests. In CI, the build runs once explicitly and `npm --ignore-scripts run test:e2e` runs the isolated suite against that build. On macOS or Windows, use a Linux environment for the browser and descriptor checks.
+Install npm dependencies and Chromium before running the browser tests. In CI, the build runs once explicitly and the reporting command runs the isolated suite against that build. On macOS or Windows, use a Linux environment for the browser and descriptor checks.
 
 Run the included example after building:
 
@@ -76,6 +76,37 @@ This exercise covers synthetic dApp recovery. It does not validate production
 wallet security, general Wallet Standard compliance, arbitrary-message
 signing, or blockchain transactions. See [the demo architecture](docs/architecture.md#offline-dapp-fixtures)
 and [third-party notices](examples/dapps/THIRD-PARTY-NOTICES.md).
+
+## Run scenarios and write a JSON report
+
+Install and build first with `npm ci` and `npm run build`. The dApp command
+also needs the Linux isolation and managed Chromium prerequisites above.
+
+```sh
+npm run scenario:wallet
+npm run scenario:wallet -- --scenario account-switch --out out/wallet.json
+npm run scenario:dapp
+npm run scenario:dapp -- --scenario wallet-disconnection --target session-notebook --out out/dapp.json
+```
+
+Use `--help` for options. Scenario IDs are `signature-rejection-ux`,
+`account-switch`, and `wallet-disconnection`. The wallet target is
+`wallet-mock`. The dApp targets are `message-receipt` and `session-notebook`.
+Without filters the commands expect three and six scenario results,
+respectively. `--full-suite` is a dApp option that runs all Playwright tests
+in a single offline execution and reports the six primary scenarios.
+It cannot be combined with a scenario or target filter.
+
+For downstream CI, use the process exit code and consume the optional JSON
+file from the same invocation. The exit codes are `0` for complete success,
+`1` for a test assertion failure, `2` for infrastructure, execution, write,
+or incomplete execution failure, and `64` for invalid options or an empty
+selection. See [Report Schema v1](docs/architecture.md#report-schema-v1) for
+output replacement, status precedence, and artifact behavior.
+
+The v0.1.0 runner supports the built-in synthetic scenarios and demo apps.
+Third-party dApps, external plugins, general Wallet Standard compliance,
+JUnit, dashboards, and telemetry are outside its scope.
 
 ## Use the wallet mock
 

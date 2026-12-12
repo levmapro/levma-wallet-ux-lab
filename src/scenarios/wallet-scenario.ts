@@ -11,7 +11,7 @@ import {
 export type CoreUxScenarioId =
   'signature-rejection-ux' | 'account-switch' | 'wallet-disconnection';
 
-const requiredCheckIds = {
+export const requiredCheckIds = {
   'signature-rejection-ux': [
     'connect',
     'first-signing-result',

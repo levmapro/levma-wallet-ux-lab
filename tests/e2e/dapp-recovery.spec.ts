@@ -1,3 +1,11 @@
+import { signingFixture } from '../../src/internal/wallet-standard/fixtures.js';
+import {
+  dappRequiredChecks,
+  projectResult,
+  scenarioAttachment,
+  scenarioTag,
+  targetTag,
+} from '../../src/internal/scenario-reporting.js';
 import { expect, test } from '@playwright/test';
 import { createDappFixture } from './dapp-fixture.js';
 import {
@@ -11,17 +19,41 @@ const demos = [
   ['session-notebook', 'app-first'],
 ] as const;
 const flows = [
-  ['signature recovery', signatureRecovery],
-  ['account switching', accountSwitchRecovery],
-  ['disconnection recovery', disconnectionRecovery],
+  ['signature recovery', 'signature-rejection-ux', signatureRecovery],
+  ['account switching', 'account-switch', accountSwitchRecovery],
+  ['disconnection recovery', 'wallet-disconnection', disconnectionRecovery],
 ] as const;
 
 for (const [demo, order] of demos) {
-  for (const [flow, run] of flows) {
-    test(`shared dApp: ${demo} — ${flow}`, async ({ browser }) => {
-      const result = await run({ browser, demo, order });
-      expect(result.status, JSON.stringify(result, null, 2)).toBe('passed');
-    });
+  for (const [flow, scenarioId, run] of flows) {
+    test(
+      `shared dApp: ${demo} — ${flow}`,
+      {
+        tag: ['@levma-recovery', scenarioTag(scenarioId), targetTag(demo)],
+      },
+      async ({ browser }, testInfo) => {
+        const result = await run({ browser, demo, order });
+        if (process.env.LEVMA_REPORT_JOURNAL) {
+          const addresses = new Map(
+            (['alice', 'bob'] as const).map((id) => [
+              signingFixture(id).address,
+              id,
+            ]),
+          );
+          const row = projectResult(
+            { scenarioId, target: demo },
+            result,
+            dappRequiredChecks(scenarioId),
+            addresses,
+          );
+          await testInfo.attach(scenarioAttachment, {
+            body: JSON.stringify(row),
+            contentType: 'application/json',
+          });
+        }
+        expect(result.status, JSON.stringify(result, null, 2)).toBe('passed');
+      },
+    );
   }
 }
 

@@ -1,3 +1,7 @@
+import {
+  dappCheckpoints,
+  dappFinalCheckpoints,
+} from '../../src/internal/scenario-reporting.js';
 import { isDeepStrictEqual } from 'node:util';
 import { errors as playwrightErrors, type Browser } from '@playwright/test';
 import type {
@@ -168,13 +172,7 @@ async function run(
   }
   const result = { id, demo: target.demo, scope: 'dapp' as const, checks };
   if (errors.length) return { ...result, status: 'error', errors };
-  const required = [
-    ...checkpoints,
-    'offline',
-    'teardown',
-    'final-provider-count',
-    'final-effects',
-  ];
+  const required = [...checkpoints, ...dappFinalCheckpoints];
   const passed =
     checks.length === required.length &&
     checks.every(
@@ -188,19 +186,7 @@ export function signatureRecovery(target: Target) {
     target,
     'signature-rejection-ux',
     { outcomes: ['reject', 'alice'] },
-    [
-      'connected',
-      'pending',
-      'first-delivery',
-      'rejection-ui',
-      'no-auto-retry',
-      'no-rejected-effect',
-      'retry-pending',
-      'retry-delivery',
-      'retry-provider',
-      'retry-ui',
-      'one-retry-effect',
-    ],
+    dappCheckpoints['signature-rejection-ux'],
     [2, alice],
     async (fixture, check) => {
       const { app } = fixture;
@@ -274,21 +260,7 @@ export function accountSwitchRecovery(
     target,
     'account-switch',
     { outcomes: [staleOutcome === 'approved' ? 'alice' : 'reject', 'bob'] },
-    [
-      'alice-pending',
-      'switch',
-      'bob-active',
-      'negative-switches',
-      'notification-order',
-      'bob-unchanged',
-      'bob-pending',
-      'requested-accounts',
-      'stale-account-delivery',
-      'stale-account-response',
-      'no-stale-account-effect',
-      'bob-settled',
-      'one-bob-effect',
-    ],
+    dappCheckpoints['account-switch'],
     [2, bob],
     async (fixture, check) => {
       const { app } = fixture;
@@ -362,21 +334,7 @@ export function disconnectionRecovery(
     target,
     'wallet-disconnection',
     { outcomes: [staleOutcome === 'approved' ? 'alice' : 'reject', 'alice'] },
-    [
-      'old-session-pending',
-      'disconnected-controls',
-      'retained-authorization',
-      'same-address-reconnect',
-      'current-session-pending',
-      'session-signing',
-      'stale-session-delivery',
-      'stale-session-response',
-      'no-stale-session-effect',
-      'current-session-settled',
-      'one-current-effect',
-      'withdrawal-ui',
-      'withdrawal-event',
-    ],
+    dappCheckpoints['wallet-disconnection'],
     [2, alice],
     async (fixture, check) => {
       const { app } = fixture;
